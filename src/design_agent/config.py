@@ -9,7 +9,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field, SecretStr, fiel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RuntimeName = Literal["local", "mda", "self_hosted"]
-SandboxChoice = Literal["auto", "mda", "langsmith", "docker", "host"]
+SandboxChoice = Literal["auto", "mda", "langsmith", "docker", "sbx", "host"]
 PaperMode = Literal["off", "local", "bridged"]
 SlackTransport = Literal["socket_mode", "http"]
 CacheTtl = Literal["5m", "1h", "off"]
@@ -17,6 +17,7 @@ CacheTtl = Literal["5m", "1h", "off"]
 DEFAULT_MODEL_SPEC = "anthropic:claude-opus-5-5"
 SAMPLE_BRAND = Path("examples/brands/example-studio")
 DEFAULT_SANDBOX_IMAGE = "design-agent-sandbox:local"
+DEFAULT_SANDBOX_TEMPLATE = "design-agent-sandbox"
 
 
 class ModelSpec(BaseModel):
@@ -118,6 +119,7 @@ class Settings(BaseSettings):
     sandbox: SandboxChoice = "auto"
     sandbox_snapshot: str | None = None
     sandbox_image: str = DEFAULT_SANDBOX_IMAGE
+    sandbox_template: str = DEFAULT_SANDBOX_TEMPLATE
     sandbox_vcpus: int = Field(default=8, ge=1, le=64)
     sandbox_mem_gib: int = Field(default=16, ge=1, le=256)
     sandbox_fs_gib: int = Field(default=16, ge=2, le=512)

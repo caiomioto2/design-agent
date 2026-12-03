@@ -29,7 +29,9 @@ from design_agent.runtime.sandbox.docker import (
     DockerSandboxBackend,
     DockerSandboxRunner,
     DockerStagingTarget,
+    SandboxRunner,
 )
+from design_agent.runtime.sandbox.sbx import SbxSandboxRunner
 
 SKILLS_ROUTE = "/skills/"
 
@@ -73,7 +75,7 @@ class SandboxBinding:
     sandbox: BackendProtocol
     """The bare sandbox backend, for host tools that move files in and out."""
     staging: StagingTarget
-    runner: DockerSandboxRunner | None = None
+    runner: SandboxRunner | None = None
 
     def staging_for(self, runtime: Any) -> StagingTarget:  # noqa: ARG002 - profile signature
         return self.staging
@@ -105,6 +107,21 @@ def docker_binding(settings: Settings, project_root: Path) -> SandboxBinding:
     )
 
 
+def sbx_binding(settings: Settings, project_root: Path) -> SandboxBinding:
+    runner = SbxSandboxRunner(
+        template=settings.sandbox_template,
+        idle_ttl_seconds=settings.sandbox_idle_ttl_seconds,
+    )
+    sandbox = DockerSandboxBackend(runner)
+    return SandboxBinding(
+        name="sbx",
+        graph_backend=_with_skills(sandbox, project_root),
+        sandbox=sandbox,
+        staging=DockerStagingTarget(runner),
+        runner=runner,
+    )
+
+
 def host_binding(project_root: Path) -> SandboxBinding:
     """Development only: renderers run on this machine, inside `<root>/.host-sandbox/`."""
     from deepagents.backends import LocalShellBackend
@@ -127,6 +144,13 @@ def select_binding(settings: Settings, project_root: Path) -> SandboxBinding:
         raise SandboxSelectionError("the mda sandbox exists only inside a Managed Deep Agents run")
     if choice == "host":
         return host_binding(project_root)
+    if choice == "sbx":
+        binding = sbx_binding(settings, project_root)
+        runner = binding.runner
+        ok, reason = runner.available() if runner is not None else (False, "no runner")
+        if ok:
+            return binding
+        raise SandboxSelectionError(f"Docker Cloud Sandbox is unavailable: {reason}")
     if choice == "langsmith":
         from design_agent.runtime.sandbox.langsmith import langsmith_binding
 

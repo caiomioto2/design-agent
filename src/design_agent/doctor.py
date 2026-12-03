@@ -169,6 +169,17 @@ def _check_sandbox(settings: Settings) -> Check:
         return Check(
             "sandbox", "warn", "host mode: renderers run on this machine (development only)"
         )
+    if settings.sandbox == "sbx":
+        from design_agent.runtime.sandbox.sbx import SbxSandboxRunner
+
+        available, reason = SbxSandboxRunner(template=settings.sandbox_template).available()
+        return Check(
+            "sandbox",
+            "ok" if available else "fail",
+            f"Docker Cloud template {settings.sandbox_template}"
+            if available
+            else reason,
+        )
     if settings.sandbox == "langsmith" or (
         settings.sandbox == "auto" and settings.sandbox_snapshot
     ):

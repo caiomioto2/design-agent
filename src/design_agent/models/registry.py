@@ -149,6 +149,8 @@ def capabilities_for(spec: ModelSpec, *, base_url: str | None = None) -> ModelCa
     never inherits provider-native features."""
     if str(spec) == "openai:gpt-6.1-terra" and base_url is not None:
         return _portable(_openai("medium"), "Terra via compatible endpoint: portable selector.")
+    if str(spec) == "openai:gpt-6.2-sol" and base_url is not None:
+        return _portable(_openai("medium"), "GPT-6.2 Sol via compatible endpoint: portable selector.")
     if spec.via_gateway:
         upstream = CAPABILITY_REGISTRY.get(str(spec.upstream), UNKNOWN_MODEL)
         if spec.upstream.provider in GATEWAY_NATIVE_PROVIDERS:

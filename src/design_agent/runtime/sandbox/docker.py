@@ -26,6 +26,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from deepagents.backends.protocol import (
     ExecuteResponse,
@@ -336,11 +337,30 @@ def tar_of(files: Iterable[tuple[str, bytes]], *, mode: int = 0o644) -> bytes:
     return buffer.getvalue()
 
 
+class SandboxRunner(Protocol):
+    """Lifecycle and execution contract shared by container and cloud sandbox runners."""
+
+    def available(self) -> tuple[bool, str]: ...
+    def names_for(self, thread_id: str) -> tuple[str, str]: ...
+    def exec(
+        self,
+        thread_id: str,
+        command: str,
+        *,
+        timeout: int | None = None,
+        root: bool = False,
+    ) -> ExecuteResponse: ...
+    def put_archive(self, thread_id: str, archive: bytes, *, root: bool) -> None: ...
+    def get_file(self, thread_id: str, path: str) -> bytes | None: ...
+    def reap_idle(self) -> list[str]: ...
+    def stop_all(self) -> None: ...
+
+
 class DockerSandboxBackend(BaseSandbox):
     """The agent-facing backend: commands and file tools in the current thread's container."""
 
     def __init__(
-        self, runner: DockerSandboxRunner, *, thread_id: Callable[[], str] = current_thread_id
+        self, runner: SandboxRunner, *, thread_id: Callable[[], str] = current_thread_id
     ) -> None:
         self._runner = runner
         self._thread_id = thread_id
@@ -394,7 +414,7 @@ class DockerStagingTarget:
     read-only to the agent (`middleware.workspace.StagingTarget`)."""
 
     def __init__(
-        self, runner: DockerSandboxRunner, *, thread_id: Callable[[], str] = current_thread_id
+        self, runner: SandboxRunner, *, thread_id: Callable[[], str] = current_thread_id
     ) -> None:
         self._runner = runner
         self._thread_id = thread_id
