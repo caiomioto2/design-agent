@@ -69,6 +69,7 @@ def configure(root: Path, *, model: str, port: int) -> None:
             "OPENAI_API_KEY": existing.get("OPENAI_API_KEY") or secrets.token_urlsafe(32),
             "DESIGN_AGENT_IMAGE_MODEL": "gpt-image-2",
             "DESIGN_AGENT_IMAGE_BASE_URL": endpoint,
+            "DESIGN_AGENT_IMAGE_API_KEY_ENV": "OPENAI_API_KEY",
             "DESIGN_AGENT_RUNTIME": "local",
             "DESIGN_AGENT_SANDBOX": "docker",
             "DESIGN_AGENT_ENABLE_TRACES": "0",
